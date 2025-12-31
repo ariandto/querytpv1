@@ -1,0 +1,25 @@
+select sih.site,fac.relasi,fac.name as Facility,
+case 
+when SUBSTRING(SIH.transno,7,1)='C' then 'Customer'when SUBSTRING(SIH.transno,7,1)='H' then 'Hub' when SUBSTRING(SIH.transno,7,1)='O' then 'Hub' 
+when SUBSTRING(SIH.transno,7,1)='X' then 'Other Delivery' 
+when SUBSTRING(SIH.transno,7,1)='D' then 'Store Dalam Kota' when SUBSTRING(SIH.transno,7,1)='B' then 'Store Dalam Kota'when SUBSTRING(SIH.transno,7,1)='A' then 'Store Dalam Kota'
+when SUBSTRING(SIH.transno,7,1)='T' then 'Luar Kota' when SUBSTRING(SIH.transno,7,1)='L' then 'Luar Kota'  else 'Unknown' end as TypeLC,
+sro.noorder,sro.noreceive,sro.nolcdc,--rdo.[STATUS],
+sih.plandeliverydate,req.jalur,jal.area,sro.[type],sih.jenisarmada,
+sro.cbm_order as [CBM Actual],
+case when sro.type='RT' then 'RT' else typ.category end as OrderCategory
+from
+(
+    select noorder,noreceive,nolcdc,[type],sum(cbm) cbm_order
+    from [expediter].[dbo].[Rizki_t_SR_ORDER]
+    where rtaction not in ('a','t')
+    group by noorder,noreceive,nolcdc,[type]
+) sro
+left join [expediter].[dbo].[t_RDO_SI] rdo on sro.noorder = rdo.orderkey
+left join [expediter].[dbo].[t_si_h] sih on sih.transno = sro.nolcdc and rdo.si_no = sro.nolcdc
+left join [expediter].[dbo].[t_Jalur] jal on sih.site = jal.whseid
+left join [expediter].[dbo].[t_SI_REQUEST] req on sih.transno = req.REQUESTID and req.jalur=jal.Areaname
+left join [arc_expediter].[dbo].[code_ordertype] typ on sro.[type] = typ.[description]
+left join [arc_expediter].[dbo].[MASTER_FACILITY_V1] fac on sih.[site] = fac.[FACILITY_ID] and sih.site = jal.whseid
+where sih.plandeliverydate = '2025-12-31' and jal.area='dalam kota'
+and sih.[site] = 'WMWHSE4' and fac.[type] = 'retail' 
